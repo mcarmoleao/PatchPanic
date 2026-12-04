@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import MenuScene from './scenes/MenuScene.js';
 
 const gameConfig = {
   type: Phaser.AUTO,
@@ -10,22 +11,8 @@ const gameConfig = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH
   },
-  scene: {
-    create() {
-      this.add.text(480, 235, 'Patch Panic', {
-        fontFamily: 'Arial, sans-serif',
-        fontSize: '48px',
-        fontStyle: 'bold',
-        color: '#e5f3ff'
-      }).setOrigin(0.5);
 
-      this.add.text(480, 300, 'O jogo está a arrancar.', {
-        fontFamily: 'Arial, sans-serif',
-        fontSize: '20px',
-        color: '#8faac4'
-      }).setOrigin(0.5);
-    }
-  }
+  scene: [MenuScene]
 };
 
 new Phaser.Game(gameConfig);
