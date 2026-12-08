@@ -4,6 +4,7 @@ const COLORS = {
   healthy: 0x37d8a1,
   infected: 0xff5366,
   quarantine: 0xffba39,
+  cured: 0x4f9dff,
   link: 0x263954,
   text: '#e5f3ff'
 };
@@ -35,14 +36,12 @@ const LEVELS = {
     nodeCount: 7,
     initialInfected: [1],
     timeLimit: 120,
-    cureTarget: 3,
     spreadChance: 0.25
   },
   2: {
     nodeCount: 9,
     initialInfected: [1, 6],
     timeLimit: 150,
-    cureTarget: 4,
     spreadChance: 0.35
   }
 };
@@ -58,12 +57,10 @@ export default class NetworkScene extends Phaser.Scene {
 
   create() {
     this.levelConfig = LEVELS[this.levelNumber];
-    this.score = 1240;
+    this.score = 0;
     this.health = 100;           // vida do herói (0 a 100)         
     this.roomActive = false;     // true enquanto a sala do nó está aberta
     this.timeLeft = this.levelConfig.timeLimit;
-    this.cured = 0;
-    this.cureTarget = this.levelConfig.cureTarget;
     this.selectedNode = undefined;
     this.ended = false;
     this.nodes = NODE_POSITIONS.slice(0, this.levelConfig.nodeCount).map((position, id) => ({
@@ -81,7 +78,7 @@ export default class NetworkScene extends Phaser.Scene {
     this.drawConnections();
     this.drawLegend();
     this.createActionButton();
-    this.input.keyboard.on('keydown-ENTER', this.treatSelectedNode, this);
+    this.input.keyboard.on('keydown-SPACE', () => this.treatSelectedNode(true));
 
     this.time.addEvent({
       delay: 1000,
@@ -188,6 +185,7 @@ export default class NetworkScene extends Phaser.Scene {
       const to = this.nodes[toId];
       const quarantined = from.status === 'quarantine' || to.status === 'quarantine';
       const infected = from.status === 'infected' || to.status === 'infected';
+      const cured = from.status === 'cured' || to.status === 'cured';
 
       if (quarantined) {
         this.linkGraphics.lineStyle(2, COLORS.quarantine, 0.95);
@@ -204,7 +202,8 @@ export default class NetworkScene extends Phaser.Scene {
           );
         }
       } else {
-        this.linkGraphics.lineStyle(2, infected ? COLORS.infected : COLORS.link, 1);
+        const color = infected ? COLORS.infected : cured ? COLORS.cured : COLORS.link;
+        this.linkGraphics.lineStyle(2, color, 1);
         this.linkGraphics.lineBetween(from.x, from.y, to.x, to.y);
       }
     });
@@ -215,7 +214,7 @@ export default class NetworkScene extends Phaser.Scene {
       { x: 48, color: COLORS.healthy, label: 'Saudável' },
       { x: 160, color: COLORS.infected, label: 'Infetado' },
       { x: 270, color: COLORS.quarantine, label: 'Quarentena' },
-      { x: 380, color: COLORS.healthy, label: 'Protegido (patch)', ring: true }
+      { x: 390, color: COLORS.cured, label: 'Imune' }
     ];
 
     items.forEach((item) => {
@@ -253,7 +252,7 @@ export default class NetworkScene extends Phaser.Scene {
     };
     drawBackground();
 
-    const label = this.add.text(0, 0, 'Entrar no nó  [Enter]', {
+    const label = this.add.text(0, 0, 'Entrar no nó  [Space]', {
       fontFamily: 'Arial, sans-serif',
       fontSize: '15px',
       fontStyle: 'bold',
@@ -268,7 +267,7 @@ export default class NetworkScene extends Phaser.Scene {
     );
     this.actionButton.on('pointerover', () => drawBackground(true));
     this.actionButton.on('pointerout', () => drawBackground());
-    this.actionButton.on('pointerdown', this.treatSelectedNode, this);
+    this.actionButton.on('pointerdown', () => this.treatSelectedNode());
   }
 
   selectNode(node) {
@@ -284,12 +283,13 @@ export default class NetworkScene extends Phaser.Scene {
     const status = {
       healthy: 'SAUDÁVEL',
       infected: 'INFETADO',
-      quarantine: 'EM QUARENTENA'
+      quarantine: 'EM QUARENTENA',
+      cured: 'CURADO / IMUNE'
     }[node.status];
     this.selectionText.setText(`Nó ${String(node.id + 1).padStart(2, '0')}  ·  ${status}`);
   }
 
-  treatSelectedNode() {
+  treatSelectedNode(enteredWithSpace = false) {
     const node = this.selectedNode;
     if (this.ended || this.roomActive) {
       return;
@@ -305,7 +305,11 @@ export default class NetworkScene extends Phaser.Scene {
 
     this.roomActive = true;
     this.input.enabled = false; // o mapa deixa de reagir ao rato enquanto a sala está aberta
-    this.scene.launch('RoomScene', { nodeId: node.id, level: this.levelNumber });
+    this.scene.launch('RoomScene', {
+      nodeId: node.id,
+      level: this.levelNumber,
+      enteredWithSpace
+    });
   }
 
   // A RoomScene chama isto quando fecha. success = true se o patch foi aplicado.
@@ -335,15 +339,10 @@ export default class NetworkScene extends Phaser.Scene {
       if (this.ended || node.status !== 'quarantine') {
         return;
       }
-      node.status = 'healthy';
-      node.patched = true; 
-      this.cured += 1;
+      node.status = 'cured';
       this.updateNode(node);
       this.refreshHud();
-      this.showFeedback('Nó curado!');
-      if (this.cured >= this.cureTarget) {
-        this.finishGame(true);
-      }
+      this.showFeedback('Nó curado e imune. A infeção já não o pode atingir.');
     });
   }
 
@@ -367,13 +366,15 @@ export default class NetworkScene extends Phaser.Scene {
     node.circle.setFillStyle(this.statusColor(node.status));
     node.symbol.setText(this.statusSymbol(node.status));
     node.ring.setVisible(node === this.selectedNode);
-    node.circle.setStrokeStyle(node.patched ? 3 : 2, node.patched ? 0xffffff : 0x0b1020, 1);
+    const cured = node.status === 'cured';
+    node.circle.setStrokeStyle(cured ? 3 : 2, cured ? 0xb7dcff : 0x0b1020, 1);
     this.drawConnections();
     if (node === this.selectedNode) {
       const status = {
         healthy: 'SAUDÁVEL',
         infected: 'INFETADO',
-        quarantine: 'EM QUARENTENA'
+        quarantine: 'EM QUARENTENA',
+        cured: 'CURADO / IMUNE'
       }[node.status];
       this.selectionText.setText(`Nó ${String(node.id + 1).padStart(2, '0')}  ·  ${status}`);
     }
@@ -384,7 +385,7 @@ export default class NetworkScene extends Phaser.Scene {
       return;
     }
 
-    const infectedNodes = this.nodes.filter((node) => node.status === 'healthy' && !node.patched);
+    const infectedNodes = this.nodes.filter((node) => node.status === 'infected');
     let newlyInfected = 0;
 
     infectedNodes.forEach((infectedNode) => {
@@ -414,9 +415,13 @@ export default class NetworkScene extends Phaser.Scene {
     }
 
     // A rede só é comprometida quando TODOS os nós estão infetados
-    if (this.nodes.every((node) => node.status === 'infected')) {
+    if (this.isNetworkFullyInfected()) {
       this.finishGame(false);
     }
+  }
+
+  isNetworkFullyInfected() {
+    return this.nodes.every((node) => node.status === 'infected');
   }
 
   tickClock() {
@@ -426,7 +431,7 @@ export default class NetworkScene extends Phaser.Scene {
     this.timeLeft -= 1;
     this.refreshHud();
     if (this.timeLeft <= 0) {
-      this.finishGame(false);
+      this.finishGame(!this.isNetworkFullyInfected());
     }
   }
 
@@ -436,7 +441,7 @@ export default class NetworkScene extends Phaser.Scene {
     this.healthFill.setFillStyle(this.health <= 30 ? COLORS.infected : COLORS.healthy);
     this.healthText.setText(`${this.health}/100`);
     this.progressText.setText(
-      `NÍVEL ${this.levelNumber}  ·  Nós curados ${this.cured}/${this.cureTarget}`
+      `NÍVEL ${this.levelNumber}`
     );
     const minutes = Math.floor(this.timeLeft / 60);
     const seconds = this.timeLeft % 60;
@@ -530,7 +535,8 @@ export default class NetworkScene extends Phaser.Scene {
     return {
       healthy: '✓',
       infected: '×',
-      quarantine: 'Q'
+      quarantine: 'Q',
+      cured: '🔒'
     }[status];
   }
 }

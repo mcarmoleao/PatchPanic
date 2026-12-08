@@ -17,11 +17,9 @@ export default class MenuScene extends Phaser.Scene {
       this.scene.start('LevelSelectScene');
     }, true);
 
-    this.createButton(480, 410, 'Instruções / Como jogar', () => {
+    this.createButton(480, 410, 'Como jogar', () => {
       this.showInstructions();
     });
-
-    this.createButton(480, 480, 'Definições', () => {});
   }
 
   createButton(x, y, label, callback, primary = false, width = 290, height = 52) {
@@ -76,13 +74,15 @@ export default class MenuScene extends Phaser.Scene {
     const instructions = this.add.text(
       0,
       -15,
-      'Escolhe um dos dois níveis. A cada 5 segundos, cada nó infetado\n' +
-      'pode infetar aleatoriamente um nó vizinho ligado.\n' +
-      'Clica num nó infetado para o selecionar e carrega em Enter\n' +
-      '(ou clica em «Entrar no nó») para aplicar um patch.\n' +
-      'O nó fica em quarentena durante 8 segundos e depois é curado.\n' +
-      'Cura a meta indicada antes do tempo acabar; se mais de metade\n' +
-      'da rede ficar infetada, perdes.',
+      'Escolhe um dos dois níveis. A cada 7 segundos, os nós infetados\n' +
+      'podem infetar aleatoriamente um nó vizinho ligado.\n' +
+      'Clica num nó infetado para o selecionar e carrega em Espaço\n' +
+      '(ou clica em «Entrar no nó») para entrar na sala do nó.\n' +
+      'Depois de aplicares o patch, o nó fica em quarentena por 8 segundos.\n' +
+      'Quando curado, fica azul, com cadeado, e não pode ser reinfetado.\n' +
+      'Cura o máximo que conseguires: ganhas se o tempo acabar e ainda\n' +
+      'houver nós não infetados. Se toda a rede infetar antes, perdes.\n' +
+      'Também perdes se a vida do herói chegar a zero.',
       {
         fontFamily: 'Arial, sans-serif',
         fontSize: '16px',

@@ -65,6 +65,7 @@ export default class RoomScene extends Phaser.Scene {
   init(data) {
     this.nodeId = data.nodeId;
     this.levelNumber = data.level;
+    this.attackReady = !data.enteredWithSpace;
   }
 
   // preload() carrega os ficheiros ANTES de create() correr
@@ -116,6 +117,11 @@ export default class RoomScene extends Phaser.Scene {
     this.wasd = this.input.keyboard.addKeys('W,A,S,D');
     this.attackKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.patchKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    if (!this.attackReady) {
+      this.input.keyboard.once('keyup-SPACE', () => {
+        this.attackReady = true;
+      });
+    }
     this.input.keyboard.on('keydown-ESC', () => this.finish(false));
   }
 
@@ -405,7 +411,7 @@ export default class RoomScene extends Phaser.Scene {
     this.updateHero(now);
     this.updateEnemies(now);
 
-    if (Phaser.Input.Keyboard.JustDown(this.attackKey)) this.tryAttack();
+    if (this.attackReady && Phaser.Input.Keyboard.JustDown(this.attackKey)) this.tryAttack();
 
     // Interação com o terminal: tem de estar perto e carregar em E
     const nearTerminal = Phaser.Math.Distance.Between(this.hero.x, this.hero.y, this.terminal.x, this.terminal.y) < 90;
