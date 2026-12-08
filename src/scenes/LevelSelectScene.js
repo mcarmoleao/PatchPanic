@@ -21,14 +21,12 @@ export default class LevelSelectScene extends Phaser.Scene {
 
     this.createLevelCard(295, 300, {
       level: 1,
-      title: 'Nível 1',
-      details: '7 nós  ·  1 foco de infeção\nTempo: 01:12  ·  Curar 3 nós\nDificuldade: Inicial'
+      title: 'Nível 1'
     });
 
     this.createLevelCard(665, 300, {
       level: 2,
-      title: 'Nível 2',
-      details: '9 nós  ·  2 focos de infeção\nTempo: 01:40  ·  Curar 4 nós\nDificuldade: Avançada'
+      title: 'Nível 2'
     });
 
     this.createButton(480, 480, 'Voltar ao menu', () => {
@@ -36,9 +34,9 @@ export default class LevelSelectScene extends Phaser.Scene {
     }, false, 220, 44);
   }
 
-  createLevelCard(x, y, { level, title, details }) {
-    const width = 310;
-    const height = 250;
+  createLevelCard(x, y, { level, title }) {
+    const width = 260;
+    const height = 116;
     const background = this.add.graphics();
     const drawBackground = (hovered = false) => {
       background.clear();
@@ -49,39 +47,29 @@ export default class LevelSelectScene extends Phaser.Scene {
     };
     drawBackground();
 
-    const heading = this.add.text(0, -65, title, {
+    const heading = this.add.text(0, -18, title, {
       fontFamily: 'Arial, sans-serif',
-      fontSize: '32px',
+      fontSize: '28px',
       fontStyle: 'bold',
       color: '#e5f3ff'
     }).setOrigin(0.5);
 
-    const description = this.add.text(0, 4, details, {
-      fontFamily: 'Arial, sans-serif',
-      fontSize: '17px',
-      color: '#b7c7d9',
-      align: 'center',
-      lineSpacing: 10
-    }).setOrigin(0.5);
-
-    const callToAction = this.add.text(0, 88, 'Jogar', {
+    const callToAction = this.add.text(0, 28, 'Jogar', {
       fontFamily: 'Arial, sans-serif',
       fontSize: '17px',
       fontStyle: 'bold',
       color: '#37d8a1'
     }).setOrigin(0.5);
 
-    const card = this.add.container(x, y, [
-      background, heading, description, callToAction
+    this.add.container(x, y, [
+      background, heading, callToAction
     ]);
-    card.setSize(width, height);
-    card.setInteractive(
-      new Phaser.Geom.Rectangle(-width / 2, -height / 2, width, height),
-      Phaser.Geom.Rectangle.Contains
-    );
-    card.on('pointerover', () => drawBackground(true));
-    card.on('pointerout', () => drawBackground());
-    card.on('pointerdown', () => {
+
+    const hitTarget = this.add.rectangle(x, y, width, height, 0xffffff, 0)
+      .setInteractive({ useHandCursor: true });
+    hitTarget.on('pointerover', () => drawBackground(true));
+    hitTarget.on('pointerout', () => drawBackground());
+    hitTarget.on('pointerdown', () => {
       this.scene.start('NetworkScene', { level });
     });
   }
