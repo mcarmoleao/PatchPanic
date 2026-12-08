@@ -186,7 +186,8 @@ export default class RoomScene extends Phaser.Scene {
     this.hero = this.physics.add.sprite(120, 300, 'hero_idle', '0');
     this.hero.setScale(HERO_SIZE / this.hero.height);
     this.hero.setCollideWorldBounds(true);            // não sai da sala
-    this.hero.body.setSize(18, 30, true);             // caixa de colisão mais pequena que o desenho
+    this.hero.body.setSize(16, 16);
+    this.hero.body.setOffset(4, 32);
     this.hero.play('hero_idle');
   }
 
@@ -316,9 +317,18 @@ export default class RoomScene extends Phaser.Scene {
     });
   }
 
+  // true se alguma parede está entre os dois pontos (o golpe não atravessa paredes)
+  wallBetween(a, b) {
+    const line = new Phaser.Geom.Line(a.x, a.y, b.x, b.y);
+    return this.wallData.some(({ x, y, w, h }) =>
+      Phaser.Geom.Intersects.LineToRectangle(line, new Phaser.Geom.Rectangle(x - w / 2, y - h / 2, w, h))
+    );
+  }
+
   // Chamada quando a zona de ataque toca num malware
   onAttackHit(zone, enemy) {
     if (enemy.dead || this.hitThisSwing.has(enemy)) return; // cada golpe só atinge uma vez
+    if (this.wallBetween(this.hero, enemy)) return; // há uma parede no meio: o golpe não chega
     this.hitThisSwing.add(enemy);
 
     enemy.hp -= 1;
@@ -358,6 +368,7 @@ export default class RoomScene extends Phaser.Scene {
   // ---------- DANO NO HERÓI ----------
   onHeroTouched(hero, enemy) {
     if (enemy.dead || this.invulnerable || this.finished) return;
+    if (this.time.now >= enemy.attackingUntil) return; // só sofre dano se o slime estiver a atacar (não basta tocar-lhe)
 
     this.invulnerable = true;
     this.hurtUntil = this.time.now + 300;
@@ -439,7 +450,11 @@ export default class RoomScene extends Phaser.Scene {
 
     if (dir.x < 0) this.facing = -1;
     if (dir.x > 0) this.facing = 1;
-    this.hero.setFlipX(HERO_FACES_RIGHT ? this.facing < 0 : this.facing > 0);
+
+    const flipped = HERO_FACES_RIGHT ? this.facing < 0 : this.facing > 0;
+    this.hero.setFlipX(flipped);
+    // A caixa de colisão não é espelhada com o sprite: ajustamos o offset à mão
+    this.hero.body.setOffset(flipped ? 28 : 4, 32);
 
     const moving = dir.x !== 0 || dir.y !== 0;
     this.hero.play(moving ? 'hero_run' : 'hero_idle', true); // true = não reiniciar se já estiver a tocar

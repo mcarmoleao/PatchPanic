@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import sfxVictory from '../audio/victory.mp3';
 
 const COLORS = {
   healthy: 0x37d8a1,
@@ -34,14 +35,16 @@ const CONNECTIONS = [
 const LEVELS = {
   1: {
     nodeCount: 7,
-    initialInfected: [1],
+    initialInfected: [1, 2],
     timeLimit: 120,
-    spreadChance: 0.25
+    spreadInterval: 5000,
+    spreadChance: 0.4
   },
   2: {
     nodeCount: 9,
     initialInfected: [1, 6],
     timeLimit: 150,
+    spreadInterval: 7000,
     spreadChance: 0.35
   }
 };
@@ -53,6 +56,12 @@ export default class NetworkScene extends Phaser.Scene {
 
   init(data) {
     this.levelNumber = data && data.level === 2 ? 2 : 1;
+  }
+
+  preload() {
+    if (!this.cache.audio.exists('sfx_victory')) {
+      this.load.audio('sfx_victory', sfxVictory);
+    }
   }
 
   create() {
@@ -77,6 +86,7 @@ export default class NetworkScene extends Phaser.Scene {
     this.createNodes();
     this.drawConnections();
     this.drawLegend();
+    this.createBackButton();
     this.createActionButton();
     this.input.keyboard.on('keydown-SPACE', () => this.treatSelectedNode(true));
 
@@ -87,7 +97,7 @@ export default class NetworkScene extends Phaser.Scene {
       callbackScope: this
     });
     this.time.addEvent({
-      delay: 7000,
+      delay: this.levelConfig.spreadInterval,
       loop: true,
       callback: this.spreadInfection,
       callbackScope: this
@@ -156,6 +166,34 @@ export default class NetworkScene extends Phaser.Scene {
     this.refreshHud();
   }
 
+  createBackButton() {
+    const width = 94;
+    const height = 24;
+    const background = this.add.graphics();
+    const drawBackground = (hovered = false) => {
+      background.clear();
+      background.fillStyle(hovered ? 0x1b2a47 : 0x111a2b, 1);
+      background.lineStyle(1, hovered ? 0x37d8a1 : 0x8faac4, 1);
+      background.fillRoundedRect(-width / 2, -height / 2, width, height, 6);
+      background.strokeRoundedRect(-width / 2, -height / 2, width, height, 6);
+    };
+    drawBackground();
+
+    const label = this.add.text(0, 0, '←  Voltar', {
+      fontFamily: 'Arial, sans-serif',
+      fontSize: '12px',
+      fontStyle: 'bold',
+      color: '#e5f3ff'
+    }).setOrigin(0.5);
+
+    this.add.container(75, 515, [background, label]);
+    const hitTarget = this.add.rectangle(75, 515, width, height, 0xffffff, 0)
+      .setInteractive({ useHandCursor: true });
+    hitTarget.on('pointerover', () => drawBackground(true));
+    hitTarget.on('pointerout', () => drawBackground());
+    hitTarget.on('pointerdown', () => this.scene.start('MenuScene'));
+  }
+
   createNodes() {
     this.nodes.forEach((node) => {
       node.circle = this.add.circle(node.x, node.y, 17, this.statusColor(node.status))
@@ -218,27 +256,14 @@ export default class NetworkScene extends Phaser.Scene {
     ];
 
     items.forEach((item) => {
-      const dot = this.add.circle(item.x, 506, 6, item.color);
+      const dot = this.add.circle(item.x, 480, 6, item.color);
       if (item.ring) dot.setStrokeStyle(2, 0xffffff, 1);
-      this.add.text(item.x + 14, 499, item.label, {
+      this.add.text(item.x + 14, 473, item.label, {
         fontFamily: 'Arial, sans-serif',
         fontSize: '12px',
         color: '#b7c7d9'
       });
     });
-
-    const menuLabel = this.add.text(0, 0, 'Menu', {
-      fontFamily: 'Arial, sans-serif',
-      fontSize: '12px',
-      color: '#8faac4'
-    }).setOrigin(0.5);
-    const menuButton = this.add.container(85, 463, [menuLabel]);
-    menuButton.setSize(100, 28);
-    menuButton.setInteractive(
-      new Phaser.Geom.Rectangle(-50, -14, 100, 28),
-      Phaser.Geom.Rectangle.Contains
-    );
-    menuButton.on('pointerdown', () => this.scene.start('MenuScene'));
   }
 
   createActionButton() {
@@ -333,6 +358,11 @@ export default class NetworkScene extends Phaser.Scene {
     this.updateNode(node);
     this.score += 120;
     this.refreshHud();
+    if (this.nodes.every((currentNode) => currentNode.status !== 'infected')) {
+      this.finishGame(true);
+      return;
+    }
+
     this.showFeedback('Patch aplicado. Nó protegido em quarentena.');
 
     this.time.delayedCall(8000, () => {
@@ -466,6 +496,9 @@ export default class NetworkScene extends Phaser.Scene {
       return;
     }
     this.ended = true;
+    if (won) {
+      this.sound.play('sfx_victory', { volume: 0.6 });
+    }
     this.time.removeAllEvents();
     this.scene.stop('RoomScene');  // se a sala estiver aberta, fecha-a
     this.roomActive = false;

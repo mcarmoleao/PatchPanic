@@ -72,25 +72,25 @@ export default class MenuScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     const instructions = this.add.text(
-      0,
-      -15,
-      'Escolhe um dos dois níveis. A cada 7 segundos, os nós infetados\n' +
-      'podem infetar aleatoriamente um nó vizinho ligado.\n' +
-      'Clica num nó infetado para o selecionar e carrega em Espaço\n' +
-      '(ou clica em «Entrar no nó») para entrar na sala do nó.\n' +
-      'Depois de aplicares o patch, o nó fica em quarentena por 8 segundos.\n' +
-      'Quando curado, fica azul, com cadeado, e não pode ser reinfetado.\n' +
-      'Cura o máximo que conseguires: ganhas se o tempo acabar e ainda\n' +
-      'houver nós não infetados. Se toda a rede infetar antes, perdes.\n' +
-      'Também perdes se a vida do herói chegar a zero.',
+      -270,
+      -96,
+      '• Propagação: Nível 1 a cada 5 s; Nível 2 a cada 7 s.\n' +
+      '  Um nó infetado pode infetar um vizinho ligado.\n' +
+      '• Entrar: seleciona um nó infetado e carrega em Espaço ou clica\n' +
+      '  em «Entrar no nó».\n' +
+      '• Na sala: elimina os malwares, vai ao terminal e carrega em E.\n' +
+      '• Após o patch, o nó fica em quarentena por 8 s. Depois, fica\n' +
+      '  azul, com cadeado, e imune à infeção.\n' +
+      '• Vitória: resiste até o tempo acabar sem deixar toda a rede\n' +
+      '  infetada. Perdes se todos os nós infetarem ou se a vida chegar a zero.',
       {
         fontFamily: 'Arial, sans-serif',
-        fontSize: '16px',
+        fontSize: '15px',
         color: '#c4d2e3',
-        align: 'center',
-        lineSpacing: 8
+        align: 'left',
+        lineSpacing: 4
       }
-    ).setOrigin(0.5);
+    ).setOrigin(0, 0);
 
     const closeButton = this.createButton(0, 137, 'Fechar', () => {
       this.closeModal();
