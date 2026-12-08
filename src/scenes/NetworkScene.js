@@ -568,8 +568,8 @@ export default class NetworkScene extends Phaser.Scene {
     return {
       healthy: '✓',
       infected: '×',
-      quarantine: 'Q',
-      cured: '🔒'
+      quarantine: '||',
+      cured: '★'
     }[status];
   }
 }

@@ -3,6 +3,7 @@ import MenuScene from './scenes/MenuScene.js';
 import LevelSelectScene from './scenes/LevelSelectScene.js';
 import NetworkScene from './scenes/NetworkScene.js';
 import RoomScene from './scenes/RoomScene.js';
+import GameOverScene from './scenes/GameOverScene.js';
 
 const gameConfig = {
   type: Phaser.AUTO,
@@ -16,7 +17,7 @@ const gameConfig = {
   },
 
   physics: { default: 'arcade', arcade: { debug: false } },
-  scene: [MenuScene, LevelSelectScene, NetworkScene, RoomScene],
+  scene: [MenuScene, LevelSelectScene, NetworkScene, RoomScene, GameOverScene],
 };
 
 // Textos nítidos: cada texto é desenhado com o dobro da resolução
